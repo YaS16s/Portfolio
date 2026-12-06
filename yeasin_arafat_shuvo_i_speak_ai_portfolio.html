@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yeasin Arafat Shuvo — I Speak AI | Computer Vision & ML Researcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: '#05070B',
+            panel: '#0A0E17',
+            borderCol: '#172033',
+            cobalt: '#2563EB',
+            skyGlow: '#38BDF8',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-space: #05070b;
+      --cobalt: #2563eb;
+      --sky-glow: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-space);
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      selection-background-color: #2563eb;
+      selection-color: #ffffff;
+    }
+
+    ::selection {
+      background: rgba(56, 189, 248, 0.3);
+      color: #ffffff;
+    }
+
+    /* Subtle CRT scanline & technical grid grain */
+    .crt-overlay {
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.28) 50%
+      ),
+      linear-gradient(
+        90deg,
+        rgba(37, 99, 235, 0.03),
+        rgba(56, 189, 248, 0.01),
+        rgba(37, 99, 235, 0.03)
+      );
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+    }
+
+    .bg-grid-pattern {
+      background-image: 
+        linear-gradient(to right, rgba(37, 99, 235, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(37, 99, 235, 0.07) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Glowing HUD Borders */
+    .hud-card {
+      background: rgba(10, 14, 23, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .hud-card:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 30px -8px rgba(37, 99, 235, 0.35);
+    }
+
+    /* Corner bracket decorations */
+    .corner-brackets {
+      position: relative;
+    }
+    .corner-brackets::before,
+    .corner-brackets::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: #38bdf8;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .corner-brackets::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid #38bdf8;
+      border-left: 2px solid #38bdf8;
+    }
+    .corner-brackets::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid #38bdf8;
+      border-right: 2px solid #38bdf8;
+    }
+
+    /* Custom Range Slider */
+    input[type='range'].sensor-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range'].sensor-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb 0%, #38bdf8 50%, #f43f5e 100%);
+    }
+    input[type='range'].sensor-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      margin-top: -6px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+    }
+
+    /* Pulse indicator */
+    @keyframes radarPulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.8); opacity: 0; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+    .radar-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #38bdf8;
+      animation: radarPulse 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-space text-slate-200 antialiased relative selection:bg-cobalt selection:text-white">
+  <!-- Subtle CRT Scanline Overlay -->
+  <div class="crt-overlay fixed inset-0 z-50 pointer-events-none opacity-60"></div>
+
+  <!-- Toast / Message Box for Clipboard & Interactive Actions (Replaces alert()) -->
+  <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Telemetry Navigation Bar -->
+  <header class="fixed top-0 left-0 right-0 z-40 border-b border-slate-800/80 bg-[#05070B]/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Brand / Node Identifier -->
+      <a href="#hero" class="flex items-center gap-3 group">
+        <div class="w-8 h-8 rounded-lg bg-cobalt/20 border border-skyGlow/40 flex items-center justify-center font-mono text-xs font-bold text-skyGlow group-hover:bg-cobalt/30 transition">
+          YAS
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display font-bold text-sm tracking-wider text-white uppercase">Yeasin Arafat Shuvo</span>
+          <span class="font-mono text-[10px] text-skyGlow/80 tracking-widest uppercase">I SPEAK AI // CV &amp; ML</span>
+        </div>
+      </a>
+
+      <!-- Desktop Section Links with Wave-of-Code Scramble Trigger -->
+      <nav class="hidden md:flex items-center gap-1 lg:gap-2 font-mono text-xs">
+        <a href="#research" data-nav-target="research" class="nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-skyGlow hover:bg-slate-900/80 transition">
+          <span class="text-skyGlow mr-1">01.</span>RESEARCH
+        </a>
+        <a href="#skills" data-nav-target="skills" class="nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-skyGlow hover:bg-slate-900/80 transition">
+          <span class="text-skyGlow mr-1">02.</span>SKILLS &amp; STACK
+        </a>
+        <a href="#education" data-nav-target="education" class="nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-skyGlow hover:bg-slate-900/80 transition">
+          <span class="text-skyGlow mr-1">03.</span>EDUCATION
+        </a>
+        <a href="#contact" data-nav-target="contact" class="nav-link px-3 py-2 rounded-lg text-slate-300 hover:text-skyGlow hover:bg-slate-900/80 transition">
+          <span class="text-skyGlow mr-1">04.</span>CONTACT
+        </a>
+      </nav>
+
+      <!-- Live Availability Status & Mobile Menu Button -->
+      <div class="flex items-center gap-3">
+        <a href="#contact" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cobalt/15 border border-skyGlow/30 text-xs font-mono text-skyGlow hover:bg-cobalt/25 transition">
+          <span class="relative flex h-2 w-2 radar-dot">
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-skyGlow"></span>
+          </span>
+          OPEN TO R&amp;D
+        </a>
+
+        <button id="mobileMenuBtn" aria-label="Toggle Navigation" class="md:hidden p-2.5 rounded-lg border border-slate-800 bg-slate-900/70 text-slate-300 hover:text-skyGlow">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Nav -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-800 bg-[#05070B]/95 px-4 py-4 space-y-2 font-mono text-xs">
+      <a href="#research" data-nav-target="research" class="nav-link block px-3 py-2.5 rounded-lg text-slate-200 hover:bg-cobalt/20 hover:text-skyGlow">01. RESEARCH</a>
+      <a href="#skills" data-nav-target="skills" class="nav-link block px-3 py-2.5 rounded-lg text-slate-200 hover:bg-cobalt/20 hover:text-skyGlow">02. SKILLS &amp; STACK</a>
+      <a href="#education" data-nav-target="education" class="nav-link block px-3 py-2.5 rounded-lg text-slate-200 hover:bg-cobalt/20 hover:text-skyGlow">03. EDUCATION</a>
+      <a href="#contact" data-nav-target="contact" class="nav-link block px-3 py-2.5 rounded-lg text-slate-200 hover:bg-cobalt/20 hover:text-skyGlow">04. CONTACT &amp; TERMINAL</a>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- HERO SECTION: GENERATIVE NEURAL-PIXEL MATRIX ("I SPEAK AI")           -->
+  <!-- ===================================================================== -->
+  <section id="hero" class="relative min-h-screen pt-20 pb-12 flex items-center bg-grid-pattern overflow-hidden">
+    <!-- Ambient Radial Glow -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] bg-cobalt/15 rounded-full blur-[130px] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        
+        <!-- Left Column: Identity & Statement -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-skyGlow/30 font-mono text-xs text-skyGlow">
+            <span class="w-2 h-2 rounded-full bg-skyGlow animate-pulse"></span>
+            <span>SYS.ONLINE // DHAKA, BANGLADESH</span>
+          </div>
+
+          <div class="space-y-2">
+            <p class="font-mono text-xs sm:text-sm tracking-[0.25em] text-skyGlow uppercase scramble-text" data-original="COMPUTER SCIENCE & ENGINEERING UNDERGRADUATE">
+              COMPUTER SCIENCE &amp; ENGINEERING UNDERGRADUATE
+            </p>
+            <h1 class="font-display text-4xl sm:text-6xl xl:text-7xl font-bold tracking-tight text-white leading-[1.05]">
+              YEASIN ARAFAT <br />
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-skyGlow to-cobalt">SHUVO</span>
+            </h1>
+          </div>
+
+          <!-- Signature Awwwards Concept Badge -->
+          <div class="p-4 sm:p-5 rounded-xl hud-card corner-brackets space-y-2">
+            <div class="flex items-center justify-between font-mono text-xs text-slate-400">
+              <span>// NEURAL INTERFACE PROTOCOL</span>
+              <span class="text-skyGlow">v2026.IR-UAV</span>
+            </div>
+            <p class="font-display text-xl sm:text-2xl font-semibold text-white">
+              &ldquo;I Speak AI&rdquo; <span class="text-skyGlow font-mono text-base font-normal">— Machine Learning, Computer Vision &amp; Infrared UAV Forensics.</span>
+            </p>
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Computer Science and Engineering undergraduate at <span class="text-white font-medium">Daffodil International University</span>, developing practical intelligence in <span class="text-skyGlow">Python, PyTorch, and OpenCV</span>. Currently researching cross-generator and cross-dataset detection of AI-generated infrared UAV imagery using RGB-IR consistency.
+            </p>
+          </div>
+
+          <!-- Primary Action Controls -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#research" data-nav-target="research" class="nav-link px-5 py-3 rounded-xl bg-cobalt hover:bg-blue-500 text-white font-mono text-xs sm:text-sm font-semibold tracking-wide shadow-lg shadow-cobalt/30 transition flex items-center gap-2">
+              <span>EXPLORE RESEARCH</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
+            </a>
+
+            <button id="burstToggleBtn" type="button" class="px-5 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-skyGlow/40 text-skyGlow font-mono text-xs sm:text-sm font-medium transition flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span id="burstBtnLabel">BURST PIXEL MATRIX</span>
+            </button>
+          </div>
+
+          <!-- Quick Telemetry Metrics -->
+          <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-800/80 font-mono">
+            <div>
+              <div class="text-xs text-slate-400">FOCUS</div>
+              <div class="text-sm sm:text-base font-bold text-white">CV &amp; GenAI</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">CORE STACK</div>
+              <div class="text-sm sm:text-base font-bold text-skyGlow">PyTorch / CV2</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">STATUS</div>
+              <div class="text-sm sm:text-base font-bold text-emerald-400">R&amp;D Active</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Generative Thermal-Blue Neural Pixel Canvas -->
+        <div class="lg:col-span-6">
+          <div class="relative rounded-2xl hud-card p-3 sm:p-4 corner-brackets">
+            <!-- Top HUD Telemetry Strip -->
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 pb-2.5 px-1 border-b border-slate-800/80">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cobalt"></span>
+                <span>SENSOR_GRID // UAV_IR_SILHOUETTE</span>
+              </div>
+              <span id="pixelStateBadge" class="text-skyGlow">MATRIX: COHERENT</span>
+            </div>
+
+            <!-- Interactive Canvas Container -->
+            <div id="heroCanvasWrapper" class="relative w-full h-[360px] sm:h-[430px] rounded-xl overflow-hidden bg-[#04060A] mt-3 cursor-crosshair select-none">
+              <!-- Underlying Revealed Workspace Blueprint (Visible when pixels burst or cursor cuts channel) -->
+              <div class="absolute inset-0 p-5 sm:p-7 flex flex-col justify-between bg-gradient-to-br from-[#070D19] via-[#050811] to-[#0B1528] pointer-events-none">
+                <div class="flex justify-between items-start font-mono text-xs">
+                  <div class="space-y-1">
+                    <span class="px-2 py-0.5 rounded bg-cobalt/20 border border-skyGlow/30 text-skyGlow">UNDERLYING KERNEL</span>
+                    <p class="text-slate-400 text-[11px] pt-1">RGB-IR CROSS-MODAL VERIFICATION</p>
+                  </div>
+                  <div class="text-right text-[11px] text-slate-500">
+                    <div>LAT: 23.8103° N</div>
+                    <div>LON: 90.4125° E</div>
+                  </div>
+                </div>
+
+                <!-- Geometric Neural Schematic -->
+                <div class="my-auto border border-skyGlow/20 rounded-xl p-4 bg-slate-950/60 backdrop-blur-sm space-y-3">
+                  <div class="flex items-center justify-between text-xs font-mono">
+                    <span class="text-skyGlow font-semibold">&gt; ACTIVE RESEARCH PIPELINE</span>
+                    <span class="text-emerald-400">2026 ONGOING</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-300 font-mono leading-relaxed">
+                    Detecting synthetic artifacts in generative infrared drone imagery by measuring structural &amp; thermal consistency against optical RGB priors.
+                  </p>
+                  <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-[11px]">
+                    <div class="p-2 rounded bg-cobalt/10 border border-cobalt/30 text-center text-skyGlow">Python 3.x</div>
+                    <div class="p-2 rounded bg-cobalt/10 border border-cobalt/30 text-center text-skyGlow">PyTorch</div>
+                    <div class="p-2 rounded bg-cobalt/10 border border-cobalt/30 text-center text-skyGlow">OpenCV</div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between font-mono text-[11px] text-slate-400">
+                  <span>MOVE CURSOR TO CARVE CHANNEL</span>
+                  <span class="text-skyGlow">CLICK TO EXPLODE / REFORM</span>
+                </div>
+              </div>
+
+              <!-- Foreground Interactive Physics Pixel Matrix Canvas -->
+              <canvas id="neuralPixelCanvas" class="relative z-10 w-full h-full block"></canvas>
+            </div>
+
+            <!-- Bottom Interactive Instruction Bar -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400 px-1">
+              <span>[HOVER / TOUCH] Carve luminous optical channel</span>
+              <button id="resetMatrixBtn" type="button" class="text-skyGlow hover:underline">
+                [CLICK CANVAS OR RESET MATRIX]
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 01: FEATURED RESEARCH CASE STUDY & INTERACTIVE RGB-IR SIM     -->
+  <!-- ===================================================================== -->
+  <section id="research" class="py-20 sm:py-28 border-t border-slate-800/80 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Section Header -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <div>
+          <div class="font-mono text-xs text-skyGlow tracking-widest uppercase mb-2">
+            // 01. PRIMARY RESEARCH INVESTIGATION
+          </div>
+          <h2 class="font-display text-3xl sm:text-4xl font-bold text-white scramble-heading" data-original="Research &amp; Benchmark Architecture">
+            Research &amp; Benchmark Architecture
+          </h2>
+        </div>
+        <div class="font-mono text-xs text-slate-400 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800">
+          STATUS: <span class="text-skyGlow font-semibold">ONGOING // 2026</span>
+        </div>
+      </div>
+
+      <!-- Featured Research Case Study Card -->
+      <div class="hud-card rounded-2xl p-6 sm:p-8 lg:p-10 corner-brackets">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          
+          <!-- Research Abstract & Methodology Metadata -->
+          <div class="lg:col-span-6 space-y-6">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span class="px-2.5 py-1 rounded-md bg-cobalt/20 border border-cobalt/40 text-skyGlow font-semibold">
+                RESEARCHER
+              </span>
+              <span class="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-slate-300">
+                COMPUTER VISION &amp; GENERATIVE AI FORENSICS
+              </span>
+            </div>
+
+            <h3 class="font-display text-2xl sm:text-3xl font-bold text-white leading-snug">
+              Cross-Generator and Cross-Dataset Detection of AI-Generated Infrared UAV Imagery: An RGB-IR Consistency-Based Benchmark
+            </h3>
+
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              As generative models produce increasingly realistic synthetic aerial and thermal imagery, verifying sensor authenticity becomes critical for Unmanned Aerial Vehicle (UAV) perception systems. This ongoing research investigates cross-generator and cross-dataset generalization by evaluating physical and structural consistency between RGB optical priors and Infrared (IR) thermal signatures.
+            </p>
+
+            <!-- Research Scope & Transparency Note from CV -->
+            <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+              <div class="font-mono text-xs text-skyGlow uppercase tracking-wider">
+                // CORE RESEARCH PARAMETERS
+              </div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-300 font-mono">
+                <li class="flex items-start gap-2">
+                  <span class="text-skyGlow mt-0.5">&gt;</span>
+                  <span><strong class="text-white">Domain:</strong> Detection of AI-generated infrared UAV imagery &amp; cross-modal RGB-IR consistency analysis.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-skyGlow mt-0.5">&gt;</span>
+                  <span><strong class="text-white">Generalization Focus:</strong> Cross-generator &amp; cross-dataset evaluation protocols.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="text-skyGlow mt-0.5">&gt;</span>
+                  <span><strong class="text-white">Stage:</strong> Active ongoing investigation (2026) — experimental benchmarks &amp; dataset curation in progress.</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Tools Identified -->
+            <div class="space-y-2">
+              <div class="font-mono text-xs text-slate-400 uppercase">TOOLS &amp; FRAMEWORK PIPELINE</div>
+              <div class="flex flex-wrap gap-2.5 font-mono text-xs">
+                <span class="px-3.5 py-2 rounded-lg bg-cobalt/15 border border-skyGlow/40 text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-skyGlow"></span>Python
+                </span>
+                <span class="px-3.5 py-2 rounded-lg bg-cobalt/15 border border-skyGlow/40 text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-skyGlow"></span>PyTorch
+                </span>
+                <span class="px-3.5 py-2 rounded-lg bg-cobalt/15 border border-skyGlow/40 text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-skyGlow"></span>OpenCV
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive RGB vs. IR Consistency Simulator -->
+          <div class="lg:col-span-6">
+            <div class="rounded-xl bg-[#04060A] border border-slate-800 p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                  <div class="font-mono text-xs text-skyGlow font-semibold">INTERACTIVE RGB-IR CONSISTENCY SIMULATOR</div>
+                  <div class="font-mono text-[11px] text-slate-400">Drag split-wiper or toggle sensor inspection mode</div>
+                </div>
+                <span id="simStatusTag" class="px-2.5 py-1 rounded bg-rose-500/15 border border-rose-500/40 font-mono text-[11px] text-rose-300">
+                  SYNTHETIC IR ANOMALY DETECTED
+                </span>
+              </div>
+
+              <!-- Sensor Mode Toggle Buttons -->
+              <div class="grid grid-cols-3 gap-2 font-mono text-xs">
+                <button type="button" data-sim-mode="split" class="sim-mode-btn active px-3 py-2 rounded-lg bg-cobalt text-white font-semibold transition">
+                  RGB / IR SPLIT
+                </button>
+                <button type="button" data-sim-mode="thermal" class="sim-mode-btn px-3 py-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition">
+                  THERMAL IR FEED
+                </button>
+                <button type="button" data-sim-mode="heatmap" class="sim-mode-btn px-3 py-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition">
+                  ARTIFACT HEATMAP
+                </button>
+              </div>
+
+              <!-- HTML5 Simulation Canvas -->
+              <div class="relative w-full h-[270px] sm:h-[310px] rounded-xl overflow-hidden border border-slate-800 bg-black">
+                <canvas id="rgbIrSimCanvas" class="w-full h-full block"></canvas>
+              </div>
+
+              <!-- Interactive Split Slider & Scenario Switch -->
+              <div class="space-y-3 pt-1">
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <label for="splitSlider" class="text-slate-400">OPTICAL RGB &lt;---&gt; INFRARED IR WIPE</label>
+                  <span id="splitPercent" class="text-skyGlow font-bold">50%</span>
+                </div>
+                <input id="splitSlider" type="range" min="0" max="100" value="50" class="sensor-slider w-full" />
+
+                <div class="flex items-center justify-between gap-3 pt-1">
+                  <button id="toggleFakeSampleBtn" type="button" class="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 border border-skyGlow/30 font-mono text-xs text-skyGlow transition">
+                    SWITCH SAMPLE: [AI-GENERATED IR UAV] vs [AUTHENTIC RGB-IR PAIR]
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 02: TECHNICAL ARSENAL & RESEARCH COMPETENCIES                 -->
+  <!-- ===================================================================== -->
+  <section id="skills" class="py-20 sm:py-28 border-t border-slate-800/80 bg-grid-pattern relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-12">
+        <div class="font-mono text-xs text-skyGlow tracking-widest uppercase mb-2">
+          // 02. CAPABILITY MATRIX
+        </div>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-white scramble-heading" data-original="Technical Arsenal &amp; Research Stack">
+          Technical Arsenal &amp; Research Stack
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <!-- Card 1: Programming -->
+        <div class="hud-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-skyGlow">MOD_01 // LANGUAGES</span>
+            <span class="font-mono text-xs text-slate-500">[04]</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-white">Programming</h3>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">Python</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">C</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">C++</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">SQL</span>
+          </div>
+        </div>
+
+        <!-- Card 2: AI & Data -->
+        <div class="hud-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-skyGlow">MOD_02 // INTELLIGENCE</span>
+            <span class="font-mono text-xs text-slate-500">[04]</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-white">AI &amp; Data Domains</h3>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-cobalt/15 border border-skyGlow/30 text-skyGlow">Machine Learning</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-cobalt/15 border border-skyGlow/30 text-skyGlow">Deep Learning</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-cobalt/15 border border-skyGlow/30 text-skyGlow">Computer Vision</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-cobalt/15 border border-skyGlow/30 text-skyGlow">Generative AI</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Libraries -->
+        <div class="hud-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-skyGlow">MOD_03 // FRAMEWORKS</span>
+            <span class="font-mono text-xs text-slate-500">[05]</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-white">Libraries</h3>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">PyTorch</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">OpenCV</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">NumPy</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">Pandas</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">Scikit-learn</span>
+          </div>
+        </div>
+
+        <!-- Card 4: Tools & Platforms -->
+        <div class="hud-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-skyGlow">MOD_04 // ENVIRONMENTS</span>
+            <span class="font-mono text-xs text-slate-500">[05]</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-white">Tools &amp; Platforms</h3>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">Google Colab</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">VS Code</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">MySQL</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">Linux</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 hover:border-skyGlow hover:text-skyGlow transition">Jupyter Notebook</span>
+          </div>
+        </div>
+
+        <!-- Card 5: Research Methodology -->
+        <div class="hud-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-skyGlow">MOD_05 // METHODOLOGY</span>
+            <span class="font-mono text-xs text-slate-500">[05]</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-white">Research Competencies</h3>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Experimental Design</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Statistical Analysis</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Data Preprocessing</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Dataset Development</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Research Paper Reading</span>
+          </div>
+        </div>
+
+        <!-- Card 6: Communication & Strengths -->
+        <div class="hud-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs text-skyGlow">MOD_06 // COGNITIVE &amp; COMMS</span>
+            <span class="font-mono text-xs text-slate-500">[09]</span>
+          </div>
+          <h3 class="font-display text-xl font-bold text-white">Strengths &amp; Communication</h3>
+          <div class="flex flex-wrap gap-2 font-mono text-xs">
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Problem-solving</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Critical Thinking</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Research Curiosity</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Self-learning</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Adaptability</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Technical Communication</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Academic Presentations</span>
+            <span class="skill-chip px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200">Public Speaking</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 03: ACADEMIC TIMELINE & LINGUISTIC MATRIX                     -->
+  <!-- ===================================================================== -->
+  <section id="education" class="py-20 sm:py-28 border-t border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        
+        <!-- Left 7 Cols: Education Timeline -->
+        <div class="lg:col-span-7 space-y-8">
+          <div>
+            <div class="font-mono text-xs text-skyGlow tracking-widest uppercase mb-2">
+              // 03. ACADEMIC CREDENTIALS
+            </div>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white scramble-heading" data-original="Education &amp; Academic Track">
+              Education &amp; Academic Track
+            </h2>
+          </div>
+
+          <div class="relative pl-6 border-l-2 border-slate-800 space-y-6">
+            <!-- Entry 1 -->
+            <div class="relative hud-card rounded-2xl p-6">
+              <span class="absolute -left-[33px] top-7 w-4 h-4 rounded-full bg-cobalt border-4 border-[#05070B] shadow-[0_0_12px_#38BDF8]"></span>
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-skyGlow mb-2">
+                <span>2023 — 2026 (EXPECTED)</span>
+                <span class="px-2.5 py-0.5 rounded bg-cobalt/20 border border-skyGlow/30">UNDERGRADUATE</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-white">
+                Bachelor of Science in Computer Science and Engineering
+              </h3>
+              <p class="text-slate-300 text-sm mt-1">
+                Daffodil International University &bull; Dhaka, Bangladesh
+              </p>
+              <p class="text-xs font-mono text-slate-400 mt-3">
+                Academic focus: Artificial Intelligence, Machine Learning, Data Science, and Computer Vision Research.
+              </p>
+            </div>
+
+            <!-- Entry 2 -->
+            <div class="relative hud-card rounded-2xl p-6">
+              <span class="absolute -left-[33px] top-7 w-4 h-4 rounded-full bg-slate-700 border-4 border-[#05070B]"></span>
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate-400 mb-2">
+                <span>2020</span>
+                <span class="px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">GPA: 5.00 / 5.00</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-white">
+                Higher Secondary Certificate (HSC)
+              </h3>
+              <p class="text-slate-300 text-sm mt-1">
+                Adamjee Cantonment College &bull; Dhaka Board, Bangladesh
+              </p>
+            </div>
+
+            <!-- Entry 3 -->
+            <div class="relative hud-card rounded-2xl p-6">
+              <span class="absolute -left-[33px] top-7 w-4 h-4 rounded-full bg-slate-700 border-4 border-[#05070B]"></span>
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate-400 mb-2">
+                <span>2018</span>
+                <span class="px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">GPA: 5.00 / 5.00</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-white">
+                Secondary School Certificate (SSC)
+              </h3>
+              <p class="text-slate-300 text-sm mt-1">
+                Adamjee Cantonment Public School &bull; Dhaka Board, Bangladesh
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Languages & Career Interests -->
+        <div class="lg:col-span-5 space-y-6">
+          <div>
+            <div class="font-mono text-xs text-skyGlow tracking-widest uppercase mb-2">
+              // LINGUISTIC &amp; R&amp;D ALIGNMENT
+            </div>
+            <h2 class="font-display text-3xl font-bold text-white">
+              Languages &amp; Focus
+            </h2>
+          </div>
+
+          <!-- Language Telemetry Card -->
+          <div class="hud-card rounded-2xl p-6 space-y-5">
+            <div class="font-mono text-xs text-skyGlow uppercase tracking-wider">
+              // MULTILINGUAL PROFICIENCY
+            </div>
+
+            <!-- Bengali -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-sm font-medium">
+                <span class="text-white">Bengali</span>
+                <span class="font-mono text-xs text-skyGlow">NATIVE</span>
+              </div>
+              <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-cobalt to-skyGlow w-full"></div>
+              </div>
+            </div>
+
+            <!-- English -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-sm font-medium">
+                <span class="text-white">English</span>
+                <span class="font-mono text-xs text-skyGlow">INTERMEDIATE (B1–B2)</span>
+              </div>
+              <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-cobalt to-skyGlow w-[78%]"></div>
+              </div>
+              <p class="font-mono text-[11px] text-slate-400">
+                Reading: Advanced &bull; Speaking, Writing &amp; Listening: Intermediate
+              </p>
+            </div>
+
+            <!-- Hindi -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-sm font-medium">
+                <span class="text-white">Hindi</span>
+                <span class="font-mono text-xs text-slate-300">CONVERSATIONAL</span>
+              </div>
+              <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-cobalt w-[62%]"></div>
+              </div>
+            </div>
+
+            <!-- Urdu -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-sm font-medium">
+                <span class="text-white">Urdu</span>
+                <span class="font-mono text-xs text-slate-300">CONVERSATIONAL</span>
+              </div>
+              <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-cobalt w-[60%]"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Career Interests Card -->
+          <div class="hud-card rounded-2xl p-6 space-y-4 corner-brackets">
+            <div class="font-mono text-xs text-skyGlow uppercase tracking-wider">
+              // TARGET CAREER TRAJECTORIES
+            </div>
+            <ul class="space-y-3 text-sm text-slate-200 font-mono">
+              <li class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                <span class="w-2 h-2 rounded-full bg-skyGlow"></span>
+                <span>Artificial Intelligence &amp; Machine Learning</span>
+              </li>
+              <li class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                <span class="w-2 h-2 rounded-full bg-skyGlow"></span>
+                <span>Data Science &amp; Data Analytics</span>
+              </li>
+              <li class="flex items-center gap-3 p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+                <span class="w-2 h-2 rounded-full bg-skyGlow"></span>
+                <span>Research &amp; Development (R&amp;D)</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 04: TERMINAL CONTACT & AVAILABILITY FOOTER                    -->
+  <!-- ===================================================================== -->
+  <footer id="contact" class="py-20 border-t border-slate-800 bg-[#04060A] relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="hud-card rounded-2xl p-6 sm:p-10 corner-brackets">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          
+          <!-- Left Info -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 font-mono text-xs text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span>AVAILABILITY: OPEN TO INTERNSHIP &amp; RESEARCH OPPORTUNITIES</span>
+            </div>
+
+            <h2 class="font-display text-3xl sm:text-5xl font-bold text-white scramble-heading" data-original="Initiate Research Collaboration">
+              Initiate Research Collaboration
+            </h2>
+
+            <p class="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+              Seeking AI/ML internships, computer vision research assistantships, and collaborative R&amp;D projects. Reach out directly via email, phone, or developer networks below.
+            </p>
+
+            <!-- Direct Copy-to-Clipboard Terminal Rows -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 font-mono text-xs">
+              <!-- Email Copy -->
+              <button type="button" data-copy="arafatyeasin861@gmail.com" class="copy-btn flex items-center justify-between p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-skyGlow text-left transition group">
+                <div class="truncate pr-2">
+                  <div class="text-[10px] text-slate-400">EMAIL // CLICK TO COPY</div>
+                  <div class="text-white truncate group-hover:text-skyGlow">arafatyeasin861@gmail.com</div>
+                </div>
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-skyGlow shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+
+              <!-- Phone Copy -->
+              <button type="button" data-copy="+8801629025686" class="copy-btn flex items-center justify-between p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-skyGlow text-left transition group">
+                <div>
+                  <div class="text-[10px] text-slate-400">PHONE // CLICK TO COPY</div>
+                  <div class="text-white group-hover:text-skyGlow">+8801629025686</div>
+                </div>
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-skyGlow shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right External Nodes -->
+          <div class="lg:col-span-5 flex flex-col gap-3 font-mono text-xs">
+            <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
+              <div class="text-slate-400">BASE LOCATION</div>
+              <div class="text-white text-sm font-semibold">Dhaka, Bangladesh</div>
+            </div>
+
+            <a href="https://linkedin.com/in/yeasin-arafat-shuvo-4305b53a3" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-4 rounded-xl bg-cobalt/15 hover:bg-cobalt/25 border border-skyGlow/40 text-white transition group">
+              <div>
+                <div class="text-[10px] text-skyGlow">PROFESSIONAL NETWORK</div>
+                <div class="text-sm font-semibold">LinkedIn / yeasin-arafat-shuvo</div>
+              </div>
+              <span class="text-skyGlow group-hover:translate-x-1 transition-transform">-&gt;</span>
+            </a>
+
+            <a href="https://github.com/YaS16s" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-skyGlow text-white transition group">
+              <div>
+                <div class="text-[10px] text-slate-400">CODE REPOSITORIES</div>
+                <div class="text-sm font-semibold">GitHub / YaS16s</div>
+              </div>
+              <span class="text-skyGlow group-hover:translate-x-1 transition-transform">-&gt;</span>
+            </a>
+
+            <a href="mailto:arafatyeasin861@gmail.com" class="flex items-center justify-between p-4 rounded-xl bg-cobalt hover:bg-blue-500 text-white font-semibold transition">
+              <span>LAUNCH DIRECT MAIL CLIENT</span>
+              <span>MAILTO://</span>
+            </a>
+          </div>
+
+        </div>
+
+        <!-- Bottom Copyright Strip -->
+        <div class="mt-8 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-slate-500">
+          <div>&copy; 2026 YEASIN ARAFAT SHUVO &mdash; ALL RIGHTS RESERVED</div>
+          <div>ENGINEERED WITH GENERATIVE PIXEL PHYSICS &amp; RGB-IR TELEMETRY</div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE JAVASCRIPT: PIXEL MATRIX, CODE WAVE & RGB-IR SIMULATOR    -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. NOTIFICATION TOAST SYSTEM (Replaces alert() cleanly)
+       * ------------------------------------------------------------------- */
+      function showToast(message) {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        toast.className =
+          'pointer-events-auto px-4 py-3 rounded-xl bg-[#0A0E17]/95 border border-skyGlow/60 text-xs font-mono text-white shadow-lg shadow-cobalt/30 flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0';
+        toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-skyGlow"></span><span>${message}</span>`;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      /* -------------------------------------------------------------------
+       * 2. WAVE-OF-CODE SCRAMBLE DECODE ANIMATION ("Every page arrives as code")
+       * ------------------------------------------------------------------- */
+      const GLYPHS = '01ABCDEF#$%&*@<>[]{}/\\=+~';
+
+      function scrambleElement(el, duration = 650) {
+        if (!el || el.dataset.scrambling === 'true') return;
+        const originalText = el.dataset.original || el.textContent.trim();
+        el.dataset.original = originalText;
+        el.dataset.scrambling = 'true';
+
+        const length = originalText.length;
+        const startTime = performance.now();
+
+        function update(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const revealCount = Math.floor(progress * length);
+
+          let output = '';
+          for (let i = 0; i < length; i++) {
+            const char = originalText[i];
+            if (char === ' ' || char === '\n') {
+              output += char;
+            } else if (i < revealCount) {
+              output += char;
+            } else {
+              output += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            }
+          }
+
+          el.textContent = output;
+
+          if (progress < 1) {
+            requestAnimationFrame(update);
+          } else {
+            el.textContent = originalText;
+            el.dataset.scrambling = 'false';
+          }
+        }
+
+        requestAnimationFrame(update);
+      }
+
+      // Trigger wave-of-code decode when scrolling sections into view
+      const scrambleObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              scrambleElement(entry.target, 700);
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+
+      document.querySelectorAll('.scramble-heading, .scramble-text').forEach((el) => {
+        scrambleObserver.observe(el);
+      });
+
+      // Trigger decode wave on navigation click
+      document.querySelectorAll('.nav-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          const targetId = link.getAttribute('data-nav-target');
+          const mobileMenu = document.getElementById('mobileMenu');
+          if (mobileMenu && !mobileMenu.classList.contains('hidden')) {
+            mobileMenu.classList.add('hidden');
+          }
+          if (targetId) {
+            const section = document.getElementById(targetId);
+            if (section) {
+              const heading = section.querySelector('.scramble-heading');
+              if (heading) {
+                setTimeout(() => scrambleElement(heading, 750), 220);
+              }
+            }
+          }
+        });
+      });
+
+      // Mobile menu toggle
+      const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+      const mobileMenu = document.getElementById('mobileMenu');
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          mobileMenu.classList.toggle('hidden');
+        });
+      }
+
+      /* -------------------------------------------------------------------
+       * 3. CLIPBOARD COPY HANDLER (Using document.execCommand('copy') fallback)
+       * ------------------------------------------------------------------- */
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const textToCopy = btn.getAttribute('data-copy');
+          if (!textToCopy) return;
+
+          try {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = textToCopy;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`COPIED TO CLIPBOARD: ${textToCopy}`);
+          } catch (err) {
+            showToast(`VALUE: ${textToCopy}`);
+          }
+        });
+      });
+
+      /* -------------------------------------------------------------------
+       * 4. HERO GENERATIVE NEURAL-PIXEL MATRIX CANVAS
+       *    - Renders a stylized geometric thermal-blue UAV & researcher bust
+       *    - Cursor carves a luminous optical channel through the grid
+       *    - Clicking bursts the pixel matrix open with physics particles
+       * ------------------------------------------------------------------- */
+      const heroCanvas = document.getElementById('neuralPixelCanvas');
+      const heroWrapper = document.getElementById('heroCanvasWrapper');
+      const burstToggleBtn = document.getElementById('burstToggleBtn');
+      const burstBtnLabel = document.getElementById('burstBtnLabel');
+      const resetMatrixBtn = document.getElementById('resetMatrixBtn');
+      const pixelStateBadge = document.getElementById('pixelStateBadge');
+
+      if (heroCanvas && heroWrapper) {
+        const ctx = heroCanvas.getContext('2d');
+        let width = 0;
+        let height = 0;
+        let pixels = [];
+        let isBurst = false;
+        const pointer = { x: -9999, y: -9999, active: false };
+
+        function buildPixelGrid() {
+          const rect = heroWrapper.getBoundingClientRect();
+          width = Math.max(280, Math.floor(rect.width));
+          height = Math.max(280, Math.floor(rect.height));
+          heroCanvas.width = width;
+          heroCanvas.height = height;
+
+          pixels = [];
+          const spacing = width < 480 ? 13 : 15;
+          const cols = Math.floor(width / spacing);
+          const rows = Math.floor(height / spacing);
+          const offsetX = (width - cols * spacing) * 0.5 + spacing * 0.5;
+          const offsetY = (height - rows * spacing) * 0.5 + spacing * 0.5;
+
+          const cx = width * 0.5;
+          const cy = height * 0.48;
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const homeX = offsetX + c * spacing;
+              const homeY = offsetY + r * spacing;
+
+              // Normalized coordinates [-1, 1] for generative silhouette
+              const nx = (homeX - cx) / (width * 0.36);
+              const ny = (homeY - cy) / (height * 0.42);
+
+              // Stylized researcher portrait silhouette + UAV sensor halo
+              const headDist = Math.hypot(nx * 1.15, (ny + 0.25) * 1.1);
+              const isHead = headDist < 0.44;
+              const isShoulders = ny > 0.18 && ny < 0.92 && Math.abs(nx) < 0.78 - (ny - 0.18) * 0.22;
+              const ringDist = Math.abs(Math.hypot(nx, ny) - 0.88);
+              const isSensorRing = ringDist < 0.045;
+
+              let baseColor = '#0F254A';
+              let glow = false;
+              let size = spacing * 0.54;
+
+              if (isHead || isShoulders) {
+                // High-contrast thermal cobalt & cyan core silhouette
+                const edgeFactor = isHead ? 1 - headDist / 0.44 : 0.7;
+                baseColor = edgeFactor > 0.45 ? '#38BDF8' : '#2563EB';
+                glow = edgeFactor > 0.65;
+                size = spacing * 0.68;
+              } else if (isSensorRing) {
+                baseColor = '#1D4ED8';
+                size = spacing * 0.55;
+              } else {
+                baseColor = (r + c) % 2 === 0 ? '#0B172E' : '#0E1F3D';
+                size = spacing * 0.44;
+              }
+
+              pixels.push({
+                homeX,
+                homeY,
+                x: homeX,
+                y: homeY,
+                vx: 0,
+                vy: 0,
+                size,
+                baseColor,
+                glow,
+                alpha: 1,
+                phase: Math.random() * Math.PI * 2,
+              });
+            }
+          }
+        }
+
+        function triggerBurstState(burst) {
+          isBurst = burst;
+          if (isBurst) {
+            if (burstBtnLabel) burstBtnLabel.textContent = 'REFORM PIXEL MATRIX';
+            if (pixelStateBadge) {
+              pixelStateBadge.textContent = 'MATRIX: DISPERSED (KERNEL EXPOSED)';
+              pixelStateBadge.className = 'text-emerald-400';
+            }
+            const cx = width * 0.5;
+            const cy = height * 0.5;
+            for (let i = 0; i < pixels.length; i++) {
+              const p = pixels[i];
+              const angle = Math.atan2(p.y - cy, p.x - cx) + (Math.random() - 0.5) * 0.8;
+              const speed = 6 + Math.random() * 14;
+              p.vx = Math.cos(angle) * speed;
+              p.vy = Math.sin(angle) * speed;
+            }
+          } else {
+            if (burstBtnLabel) burstBtnLabel.textContent = 'BURST PIXEL MATRIX';
+            if (pixelStateBadge) {
+              pixelStateBadge.textContent = 'MATRIX: COHERENT';
+              pixelStateBadge.className = 'text-skyGlow';
+            }
+          }
+        }
+
+        function animateHeroCanvas(time) {
+          ctx.clearRect(0, 0, width, height);
+
+          // Draw subtle dark backing when coherent so underlying layer peeks through carved channel
+          if (!isBurst) {
+            ctx.fillStyle = 'rgba(5, 7, 11, 0.84)';
+            ctx.fillRect(0, 0, width, height);
+          }
+
+          const t = time * 0.002;
+          const carveRadius = width < 480 ? 62 : 85;
+
+          for (let i = 0; i < pixels.length; i++) {
+            const p = pixels[i];
+
+            if (isBurst) {
+              // Exploded physics drift toward perimeter
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vx *= 0.94;
+              p.vy *= 0.94;
+              p.alpha += (0.14 - p.alpha) * 0.08;
+            } else {
+              // Spring back to home lattice
+              let targetAlpha = 0.95;
+
+              if (pointer.active) {
+                const dx = p.homeX - pointer.x;
+                const dy = p.homeY - pointer.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < carveRadius) {
+                  // Carve luminous channel revealing underlying research kernel
+                  const force = (1 - dist / carveRadius) * 26;
+                  const angle = Math.atan2(dy, dx);
+                  p.vx += Math.cos(angle) * force * 0.28;
+                  p.vy += Math.sin(angle) * force * 0.28;
+                  targetAlpha = Math.max(0.05, dist / carveRadius);
+                }
+              }
+
+              const springX = (p.homeX - p.x) * 0.14;
+              const springY = (p.homeY - p.y) * 0.14;
+              p.vx = (p.vx + springX) * 0.78;
+              p.vy = (p.vy + springY) * 0.78;
+              p.x += p.vx;
+              p.y += p.vy;
+              p.alpha += (targetAlpha - p.alpha) * 0.15;
+            }
+
+            const pulse = p.glow ? Math.sin(t + p.phase) * 0.15 + 0.85 : 1;
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha * pulse));
+            ctx.fillStyle = p.baseColor;
+
+            const half = p.size * 0.5;
+            ctx.fillRect(p.x - half, p.y - half, p.size, p.size);
+          }
+
+          // Draw luminous cursor ring when active
+          if (pointer.active && !isBurst) {
+            ctx.globalAlpha = 0.75;
+            ctx.strokeStyle = '#38BDF8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(pointer.x, pointer.y, carveRadius * 0.85, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = 1;
+          requestAnimationFrame(animateHeroCanvas);
+        }
+
+        // Pointer & Touch Events
+        function updatePointer(clientX, clientY) {
+          const rect = heroCanvas.getBoundingClientRect();
+          pointer.x = clientX - rect.left;
+          pointer.y = clientY - rect.top;
+          pointer.active = true;
+        }
+
+        heroCanvas.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+        heroCanvas.addEventListener('mouseleave', () => {
+          pointer.active = false;
+        });
+
+        heroCanvas.addEventListener(
+          'touchmove',
+          (e) => {
+            if (e.touches.length > 0) {
+              updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          },
+          { passive: true }
+        );
+        heroCanvas.addEventListener('touchend', () => {
+          pointer.active = false;
+        });
+
+        // Click canvas to burst or reform
+        heroCanvas.addEventListener('click', () => {
+          triggerBurstState(!isBurst);
+        });
+
+        if (burstToggleBtn) {
+          burstToggleBtn.addEventListener('click', () => triggerBurstState(!isBurst));
+        }
+        if (resetMatrixBtn) {
+          resetMatrixBtn.addEventListener('click', () => triggerBurstState(false));
+        }
+
+        window.addEventListener('resize', buildPixelGrid);
+        buildPixelGrid();
+        requestAnimationFrame(animateHeroCanvas);
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. INTERACTIVE RGB-IR UAV CONSISTENCY SIMULATOR CANVAS
+       *    - Visualizes Optical RGB vs. Thermal IR Sensor Feed & AI Artifact Map
+       * ------------------------------------------------------------------- */
+      const simCanvas = document.getElementById('rgbIrSimCanvas');
+      const splitSlider = document.getElementById('splitSlider');
+      const splitPercent = document.getElementById('splitPercent');
+      const toggleFakeSampleBtn = document.getElementById('toggleFakeSampleBtn');
+      const simStatusTag = document.getElementById('simStatusTag');
+
+      if (simCanvas && splitSlider) {
+        const sCtx = simCanvas.getContext('2d');
+        let simMode = 'split'; // 'split' | 'thermal' | 'heatmap'
+        let isSyntheticSample = true; // true = AI-generated IR anomaly, false = Authentic RGB-IR pair
+        let splitRatio = 0.5;
+
+        function resizeSimCanvas() {
+          const rect = simCanvas.parentElement.getBoundingClientRect();
+          simCanvas.width = Math.max(260, Math.floor(rect.width));
+          simCanvas.height = Math.max(220, Math.floor(rect.height));
+        }
+
+        function drawUavScene(ctx, w, h, mode, time) {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const hoverY = Math.sin(time * 0.003) * 4;
+
+          // Terrain Grid Background
+          if (mode === 'rgb') {
+            ctx.fillStyle = '#0F1E2E';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+          } else if (mode === 'thermal') {
+            ctx.fillStyle = '#070514';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(139, 92, 246, 0.18)';
+          } else {
+            ctx.fillStyle = '#05070B';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.15)';
+          }
+
+          // Topographic Aerial Lines
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += 28) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          for (let y = 0; y < h; y += 28) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+
+          // Draw UAV Quadcopter Silhouette
+          ctx.save();
+          ctx.translate(cx, cy + hoverY);
+
+          const armSpan = Math.min(w, h) * 0.28;
+
+          // Drone Arms
+          ctx.strokeStyle = mode === 'rgb' ? '#94A3B8' : mode === 'thermal' ? '#38BDF8' : '#475569';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-armSpan, -armSpan * 0.65);
+          ctx.lineTo(armSpan, armSpan * 0.65);
+          ctx.moveTo(armSpan, -armSpan * 0.65);
+          ctx.lineTo(-armSpan, armSpan * 0.65);
+          ctx.stroke();
+
+          // 4 Rotors & Thermal Motor Signatures
+          const rotors = [
+            [-armSpan, -armSpan * 0.65],
+            [armSpan, -armSpan * 0.65],
+            [-armSpan, armSpan * 0.65],
+            [armSpan, armSpan * 0.65],
+          ];
+
+          rotors.forEach(([rx, ry], idx) => {
+            // Rotor disc
+            ctx.beginPath();
+            ctx.arc(rx, ry, 22, 0, Math.PI * 2);
+            ctx.strokeStyle = mode === 'rgb' ? 'rgba(226, 232, 240, 0.45)' : 'rgba(56, 189, 248, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Motor thermal signature (In authentic IR, all 4 motors emit heat; in AI-fake IR, rotor 3 lacks thermal plume)
+            const isMissingThermalAnomaly = isSyntheticSample && idx === 2;
+            if (mode === 'thermal') {
+              if (!isMissingThermalAnomaly) {
+                const grad = ctx.createRadialGradient(rx, ry, 1, rx, ry, 18);
+                grad.addColorStop(0, '#FACC15');
+                grad.addColorStop(0.5, '#F97316');
+                grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(rx, ry, 18, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else if (mode === 'heatmap' && isMissingThermalAnomaly) {
+              // Highlight RGB-IR inconsistency bounding box
+              ctx.strokeStyle = '#F43F5E';
+              ctx.lineWidth = 2;
+              ctx.setLineDash([4, 3]);
+              ctx.strokeRect(rx - 22, ry - 22, 44, 44);
+              ctx.setLineDash([]);
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+              ctx.fillRect(rx - 22, ry - 22, 44, 44);
+            }
+          });
+
+          // Central Fuselage
+          if (mode === 'thermal') {
+            const coreGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, 32);
+            coreGrad.addColorStop(0, '#FFFFFF');
+            coreGrad.addColorStop(0.4, '#F59E0B');
+            coreGrad.addColorStop(0.8, '#DC2626');
+            coreGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 32, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = mode === 'rgb' ? '#38BDF8' : '#1E293B';
+            ctx.beginPath();
+            ctx.roundRect(-16, -24, 32, 48, 8);
+            ctx.fill();
+          }
+
+          // Synthetic GAN checkerboard artifact patch on fuselage in fake mode
+          if (isSyntheticSample && (mode === 'thermal' || mode === 'heatmap')) {
+            ctx.strokeStyle = '#F43F5E';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-18, -26, 36, 52);
+            if (mode === 'heatmap') {
+              ctx.fillStyle = '#F43F5E';
+              ctx.font = '10px "JetBrains Mono", monospace';
+              ctx.fillText('IR_CONSISTENCY_ERR: 0.89', -65, -36);
+            }
+          } else if (!isSyntheticSample && mode === 'heatmap') {
+            ctx.strokeStyle = '#10B981';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-24, -28, 48, 56);
+            ctx.fillStyle = '#10B981';
+            ctx.font = '10px "JetBrains Mono", monospace';
+            ctx.fillText('RGB-IR ALIGNED: 0.98', -58, -36);
+          }
+
+          ctx.restore();
+        }
+
+        function renderSimulator(time) {
+          const w = simCanvas.width;
+          const h = simCanvas.height;
+          sCtx.clearRect(0, 0, w, h);
+
+          if (simMode === 'split') {
+            const splitX = Math.floor(w * splitRatio);
+
+            // Left: Optical RGB Feed
+            sCtx.save();
+            sCtx.beginPath();
+            sCtx.rect(0, 0, splitX, h);
+            sCtx.clip();
+            drawUavScene(sCtx, w, h, 'rgb', time);
+            sCtx.restore();
+
+            // Right: Infrared Thermal Feed
+            sCtx.save();
+            sCtx.beginPath();
+            sCtx.rect(splitX, 0, w - splitX, h);
+            sCtx.clip();
+            drawUavScene(sCtx, w, h, 'thermal', time);
+            sCtx.restore();
+
+            // Split Divider Line
+            sCtx.strokeStyle = '#38BDF8';
+            sCtx.lineWidth = 2;
+            sCtx.beginPath();
+            sCtx.moveTo(splitX, 0);
+            sCtx.lineTo(splitX, h);
+            sCtx.stroke();
+
+            // HUD Labels
+            sCtx.fillStyle = 'rgba(5, 7, 11, 0.78)';
+            sCtx.fillRect(10, 10, 96, 22);
+            sCtx.fillStyle = '#38BDF8';
+            sCtx.font = '11px "JetBrains Mono", monospace';
+            sCtx.fillText('OPTICAL RGB', 18, 25);
+
+            if (w - splitX > 105) {
+              sCtx.fillStyle = 'rgba(5, 7, 11, 0.78)';
+              sCtx.fillRect(w - 108, 10, 98, 22);
+              sCtx.fillStyle = '#FACC15';
+              sCtx.fillText('THERMAL IR', w - 98, 25);
+            }
+          } else if (simMode === 'thermal') {
+            drawUavScene(sCtx, w, h, 'thermal', time);
+            sCtx.fillStyle = 'rgba(5, 7, 11, 0.78)';
+            sCtx.fillRect(10, 10, 145, 22);
+            sCtx.fillStyle = '#FACC15';
+            sCtx.font = '11px "JetBrains Mono", monospace';
+            sCtx.fillText('LWIR SENSOR STREAM', 18, 25);
+          } else {
+            drawUavScene(sCtx, w, h, 'heatmap', time);
+            sCtx.fillStyle = 'rgba(5, 7, 11, 0.78)';
+            sCtx.fillRect(10, 10, 185, 22);
+            sCtx.fillStyle = isSyntheticSample ? '#F43F5E' : '#10B981';
+            sCtx.font = '11px "JetBrains Mono", monospace';
+            sCtx.fillText('CROSS-MODAL RESIDUAL MAP', 18, 25);
+          }
+
+          requestAnimationFrame(renderSimulator);
+        }
+
+        splitSlider.addEventListener('input', (e) => {
+          const val = Number(e.target.value);
+          splitRatio = val / 100;
+          if (splitPercent) splitPercent.textContent = `${val}%`;
+          if (simMode !== 'split') {
+            simMode = 'split';
+            updateModeButtons();
+          }
+        });
+
+        function updateModeButtons() {
+          document.querySelectorAll('.sim-mode-btn').forEach((btn) => {
+            const active = btn.getAttribute('data-sim-mode') === simMode;
+            if (active) {
+              btn.className =
+                'sim-mode-btn active px-3 py-2 rounded-lg bg-cobalt text-white font-semibold transition';
+            } else {
+              btn.className =
+                'sim-mode-btn px-3 py-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition';
+            }
+          });
+        }
+
+        document.querySelectorAll('.sim-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            simMode = btn.getAttribute('data-sim-mode');
+            updateModeButtons();
+          });
+        });
+
+        if (toggleFakeSampleBtn && simStatusTag) {
+          toggleFakeSampleBtn.addEventListener('click', () => {
+            isSyntheticSample = !isSyntheticSample;
+            if (isSyntheticSample) {
+              simStatusTag.textContent = 'SYNTHETIC IR ANOMALY DETECTED';
+              simStatusTag.className =
+                'px-2.5 py-1 rounded bg-rose-500/15 border border-rose-500/40 font-mono text-[11px] text-rose-300';
+              showToast('LOADED SAMPLE: AI-GENERATED INFRARED UAV FEED');
+            } else {
+              simStatusTag.textContent = 'AUTHENTIC RGB-IR CONSISTENT';
+              simStatusTag.className =
+                'px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-500/40 font-mono text-[11px] text-emerald-300';
+              showToast('LOADED SAMPLE: AUTHENTIC RGB-IR SENSOR PAIR');
+            }
+          });
+        }
+
+        window.addEventListener('resize', resizeSimCanvas);
+        resizeSimCanvas();
+        requestAnimationFrame(renderSimulator);
+      }
+    })();
+  </script>
+</body>
+</html>
